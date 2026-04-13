@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chevalier de la Fibre - Initialisation</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div class="main-layout">
+        <section class="hero">
+            <h1 class="glitch" data-text="LE CHEVALIER DE LA FIBRE">LE CHEVALIER DE LA FIBRE</h1>
+            
+            <div class="briefing-box">
+                <div class="terminal-header">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                    <span class="terminal-title">MISSION_BRIEFING_V4.2.log</span>
+                </div>
+                <div class="terminal-body" id="briefing-container">
+                    <div id="briefing-text"></div>
+                    <span class="cursor">_</span>
+                </div>
+            </div>
+
+            <form method="POST" class="form-join">
+                <input type="text" name="team_name" placeholder="IDENTIFIANT DE L'UNITÉ" required>
+                <button type="submit">INITIALISER LA TRAQUE</button>
+            </form>
+        </section>
+
+        <section class="scoreboard">
+            <h2>UNITÉS EN OPÉRATION</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>UNITÉ</th>
+                        <th>ÉTAPE</th>
+                        <th>CHRONO</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in teams %}
+                    <tr class="{{ 'finished' if t.is_finished }}">
+                        <td>{{ t.name }}</td>
+                        <td>{{ 'TERMINÉ' if t.is_finished else t.current_step ~ '/3' }}</td>
+                        <td>{{ t.duration() }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <script>
+        /* --- 1. ANIMATION BACKGROUND (Three.js) --- */
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Création de la sphère technologique (Wireframe)
+        const geometry = new THREE.IcosahedronGeometry(10, 1);
+        const material = new THREE.MeshBasicMaterial({ color: 0x00ff88, wireframe: true });
+        const sphere = new THREE.Mesh(geometry, material);
+        scene.add(sphere);
+
+        // Ajout de particules pour l'effet "réseau"
+        const pointsGeometry = new THREE.BufferGeometry();
+        const coords = [];
+        for (let i = 0; i < 400; i++) {
+            coords.push(THREE.MathUtils.randFloatSpread(100), THREE.MathUtils.randFloatSpread(100), THREE.MathUtils.randFloatSpread(100));
+        }
+        pointsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+        const particles = new THREE.Points(pointsGeometry, new THREE.PointsMaterial({ color: 0x00ff88, size: 0.1 }));
+        scene.add(particles);
+
+        camera.position.z = 25;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            sphere.rotation.y += 0.003;
+            sphere.rotation.x += 0.001;
+            particles.rotation.y -= 0.001;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Gestion du redimensionnement
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* --- 2. SCRIPT DU BRIEFING (Histoire Typewriter) --- */
+        const briefingContent = `[SYSTEM] : INITIALISATION DU PROTOCOLE DE TRAQUE...
+[LOG] : Échec de connexion détecté sur le nœud "CASTELLANE".
+[CONTEXTE] : Alexis, résident local, rapporte une désynchronisation totale. 
+[DÉTAILS] : Le technicien de secteur, a disparu lors d'une maintenance critique.
+[DERNIER SIGNAL] : Inconnu.
+[ANOMALIE] : Une fréquence pirate émet des fragments.
+---------------------------------------------------------
+VOTRE MISSION :
+1. Intercepter les 4 fragments.
+2. Décoder la clé de chiffrement "MASTER_FIBRE".
+3. Localiser la planque du Justicier grâce aux archives GPS.
+---------------------------------------------------------
+[WARNING] : Le ping d'Alexis atteint 999ms. Le réseau s'effondre.
+[LOGIN] : Veuillez identifier votre unité ci-dessous pour commencer...`;
+
+        const textDiv = document.getElementById("briefing-text");
+        const container = document.getElementById("briefing-container");
+        let i = 0;
+
+        function typeWriter() {
+            if (i < briefingContent.length) {
+                let char = briefingContent.charAt(i);
+                textDiv.innerHTML += char === "\n" ? "<br>" : char;
+                i++;
+                // Scroll auto vers le bas
+                container.scrollTop = container.scrollHeight;
+                setTimeout(typeWriter, 35);
+            }
+        }
+        
+        // Lancement au chargement de la page
+        window.onload = typeWriter;
+    </script>
+</body>
+</html>

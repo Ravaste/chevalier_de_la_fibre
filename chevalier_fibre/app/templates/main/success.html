@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <title>MISSION RÉUSSIE - Chevalier de la Fibre</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="success-page">
+    <div class="scan-overlay"></div>
+
+    <audio id="victory-music" preload="auto">
+        <source src="{{ url_for('static', filename='audio/victoire.mp3') }}" type="audio/mpeg">
+    </audio>
+
+    <div class="victory-container">
+        <header class="victory-header">
+            <div class="stamp">DÉCRYPTÉ</div>
+            <h1 class="glitch-permanent">MISSION ACCOMPLIE</h1>
+            <div class="team-badge">UNITÉ : {{ team.name }}</div>
+        </header>
+
+        <div class="success-content card">
+            <section class="data-block">
+                <div class="data-item">
+                    <span class="label">COORDONNÉES GPS</span>
+                    <span class="value neon-text">50°21'50.3"N | 3°31'37.1"E</span>
+                </div>
+                <div class="data-item">
+                    <span class="label">ARCHIVE TEMPORELLE</span>
+                    <span class="value">AOUT 2016</span>
+                </div>
+                <div class="data-item">
+                    <span class="label">CHRONO FINAL</span>
+                    <span class="value">{{ team.duration() }}</span>
+                </div>
+            </section>
+
+            <hr class="neon-hr">
+
+            <section class="narrative-block">
+                <h3>RAPPORT DE CLÔTURE</h3>
+                <p class="typewriter-final">
+                    Le signal a été tracé jusqu'à la rue... 
+                    Le suspect identifié n'était qu'un technicien passionné de comics 
+                    profitant de la pause déjeuner pour tester des antennes artisanales.
+                </p>
+                <p class="joke">
+                    Le mystère est levé. Alexis reste désespérément en ADSL, 
+                    mais la fibre de la justice a triomphé grâce à vous.
+                </p>
+            </section>
+
+            <div class="action-zone">
+                <a href="/" class="btn-primary">RETOUR AU SCOREBOARD</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            const music = document.getElementById('victory-music');
+            music.play().catch(error => {
+                console.log("Lecture auto bloquée, attente d'un clic.");
+                // Si le navigateur bloque, on joue au premier clic sur la page
+                document.body.addEventListener('click', () => {
+                    music.play();
+                }, { once: true });
+            });
+        };
+    </script>
+</body>
+</html>

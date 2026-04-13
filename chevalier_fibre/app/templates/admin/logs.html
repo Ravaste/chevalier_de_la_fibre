@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Monitoring Technique</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body style="display:block; padding: 30px; background: #000;">
+    <div style="display: flex; justify-content: space-between; border-bottom: 2px solid var(--neon); padding-bottom: 10px; margin-bottom: 20px;">
+        <h1 style="margin:0;">[ SÉQUENCEUR DE LOGS MARIADB ]</h1>
+        <a href="{{ url_for('admin.dashboard') }}" style="color:var(--neon); text-decoration: none;">← DASHBOARD</a>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse; font-family: monospace;">
+        <thead>
+            <tr style="background: var(--neon); color: #000;">
+                <th style="padding: 12px;">HORODATAGE</th>
+                <th>UNITÉ IDENTIFIÉE</th>
+                <th>TECHNOLOGIE</th>
+                <th>ÉTAT DU SIGNAL</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for l in logs %}
+            <tr style="border-bottom: 1px solid #222;">
+                <td style="padding: 10px; color: #888;">{{ l.time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td style="color: {{ 'var(--neon)' if l.team != 'Système / Inconnu' else '#555' }}; font-weight: bold;">
+                    {{ l.team }}
+                </td>
+                <td style="color: white;">{{ l.tech }}</td>
+                <td>
+                    <span style="color: {{ 'var(--neon)' if l.statut == 'succes' else '#ff4444' if l.statut == 'erreur' else '#ffcc00' }};">
+                        {{ l.statut | upper }}
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <script>
+        // Rafraîchissement automatique toutes les 15 secondes
+        setTimeout(() => { window.location.reload(); }, 15000);
+    </script>
+</body>
+</html>

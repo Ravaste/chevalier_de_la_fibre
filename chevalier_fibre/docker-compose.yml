@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  chevalier-app:
+    build: .
+    container_name: chevalier_fibre_container
+    restart: always
+    ports:
+      # On lie le port 5001 du PC au port 5000 du Docker
+      # 127.0.0.1 est CRUCIAL : seul ton Nginx local pourra y accéder
+      - "127.0.0.1:5001:5000"
+    volumes:
+      # Pour ne pas perdre tes données SQLite au redémarrage
+      - ./instance:/home/beber_user/instance
+      - ./app/instance:/home/beber_user/app/instance
+    networks:
+      - secure_network
+
+networks:
+  secure_network:
+    driver: bridge

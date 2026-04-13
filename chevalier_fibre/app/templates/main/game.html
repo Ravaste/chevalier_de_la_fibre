@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Console Active - Chevalier de la Fibre</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="game-body">
+    <div class="top-bar">
+        <div class="status-indicator">UNITÉ : {{ team.name }}</div>
+        <div id="chrono">00:00</div>
+        <div class="signal-tag">SIGNAL : STABLE</div>
+    </div>
+
+    <div class="game-grid">
+        <div class="console-panel">
+            <div class="card clue-box">
+                <div class="card-header">INTERCEPTION DU JUSTICIER</div>
+                <p id="clue-text">{{ team.last_clue or "En attente de signaux entrants..." }}</p>
+            </div>
+
+            <div class="card decrypt-zone">
+                <div class="card-header">SÉQUENCEUR DE DÉCRYPTAGE</div>
+                <p>Interceptez les signaux et saisissez les fragments pour reconstituer la clé.</p>
+                
+                <div id="key-slots" class="key-slots-container"></div>
+
+                <div id="input-section">
+                    <div class="input-wrapper" style="margin-top: 20px;">
+                        <input type="text" id="fragment-input" placeholder="SAISIR UN FRAGMENT..." autocomplete="off">
+                        <button onclick="checkFragment()">INJECTER</button>
+                    </div>
+                </div>
+
+                <div id="final-submit-container">
+                    <button class="btn-final" onclick="sendFinalKey()">
+                        DÉCHIFFRER LA POSITION FINALE
+                    </button>
+                </div>
+
+                <p id="error-msg" class="error-text"></p>
+            </div>
+        </div>
+
+        <div class="card memo-area">
+            <div class="card-header">📝 MÉMO DES FRAGMENTS</div>
+            <textarea id="memo" placeholder="Notez vos fragments ici..." onkeyup="saveMemo()">{{ team.memo }}</textarea>
+        </div>
+    </div>
+
+    <script>
+        // --- CHRONO ---
+        let totalSeconds = {{ team.get_elapsed_seconds() }};
+        function updateChrono() {
+            totalSeconds++;
+            const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const s = (totalSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('chrono').innerText = `${m}:${s}`;
+        }
+        setInterval(updateChrono, 1000);
+        updateChrono();
+
+        // --- SAUVEGARDE MÉMO ---
+        function saveMemo() {
+            const fd = new FormData();
+            fd.append('memo', document.getElementById('memo').value);
+            fetch('/api/memo', {method:'POST', body:fd});
+        }
+
+        // --- LOGIQUE DES FRAGMENTS ---
+        const targetFragments = ["50°21'", "50.3\"N", "3°31'", "37.1\"E"];
+        let discoveredFragments = new Array(targetFragments.length).fill(null);
+
+        function normalize(str) {
+            return str.toString().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        }
+
+        function initSlots() {
+            const container = document.getElementById('key-slots');
+            container.innerHTML = '';
+            targetFragments.forEach((frag, index) => {
+                const div = document.createElement('div');
+                div.className = 'slot';
+                div.id = `slot-${index}`;
+                div.innerText = ".".repeat(frag.length);
+                container.appendChild(div);
+            });
+        }
+
+        // Fonction pour mettre à jour l'interface si tout est trouvé
+        function updateUIState() {
+            if (discoveredFragments.every(f => f !== null)) {
+                document.getElementById('input-section').style.display = 'none';
+                document.getElementById('final-submit-container').style.display = 'block';
+                document.getElementById('error-msg').innerText = "SÉQUENCE COMPLÈTE. PRÊT POUR DÉCRYPTAGE.";
+                document.getElementById('error-msg').style.color = "var(--neon)";
+            }
+        }
+
+        async function checkFragment() {
+            const input = document.getElementById('fragment-input');
+            const rawValue = input.value.trim();
+            const cleanValue = normalize(rawValue);
+            
+            if (cleanValue === "") return;
+
+            let found = false;
+            targetFragments.forEach((frag, index) => {
+                if (normalize(frag) === cleanValue && !discoveredFragments[index]) {
+                    discoveredFragments[index] = frag;
+                    const slot = document.getElementById(`slot-${index}`);
+                    slot.innerText = frag;
+                    slot.classList.add('revealed');
+                    found = true;
+                }
+            });
+
+            if (found) {
+                input.value = '';
+                document.getElementById('error-msg').innerText = "";
+                updateUIState();
+            } else {
+                document.getElementById('error-msg').innerText = "SIGNAL INVALIDE OU DÉJÀ INJECTÉ";
+                document.getElementById('error-msg').style.color = "var(--error)";
+                input.style.borderColor = "var(--error)";
+                setTimeout(() => { input.style.borderColor = "var(--neon)"; }, 1000);
+            }
+        }
+
+        // --- ACTION FINALE ---
+        async function sendFinalKey() {
+            const btn = document.querySelector('.btn-final');
+            btn.classList.add('shake-effect'); // On ajoute l'effet de secousse du CSS
+
+            const fullKey = discoveredFragments.join('');
+            const fd = new FormData();
+            fd.append('code', fullKey);
+            
+            const res = await fetch('/api/validate', {method:'POST', body:fd});
+            const data = await res.json();
+            
+            if(data.success) {
+                // Petit délai pour laisser l'animation de secousse se voir
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+            } else {
+                btn.classList.remove('shake-effect');
+                alert("Erreur de synchronisation avec la base de données.");
+            }
+        }
+
+        // Initialisation
+        initSlots();
+
+        document.getElementById('fragment-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkFragment();
+        });
+
+        // --- POLLING GM ---
+        setInterval(async () => {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+            
+            if(data.clue) document.getElementById('clue-text').innerText = data.clue;
+            if(data.step > 1 || data.finished) window.location.reload();
+
+            // Remplissage forcé par le GM
+            if (data.forced > 0) {
+                for (let j = 0; j < data.forced; j++) {
+                    if (!discoveredFragments[j]) {
+                        discoveredFragments[j] = targetFragments[j];
+                        const slot = document.getElementById(`slot-${j}`);
+                        if (slot) {
+                            slot.innerText = targetFragments[j];
+                            slot.classList.add('revealed');
+                        }
+                    }
+                }
+                updateUIState();
+            }
+        }, 3000);
+    </script>
+</body>
+</html>

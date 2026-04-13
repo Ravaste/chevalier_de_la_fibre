@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>GM Dashboard - Contrôle Mission</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Styles spécifiques à l'admin pour plus de clarté */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+        .intervention-alert {
+            color: #ff4444;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border: 1px solid #ff4444;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .fragment-progress {
+            background: #111;
+            border-radius: 10px;
+            height: 10px;
+            width: 100%;
+            margin: 10px 0;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        .progress-fill {
+            background: var(--neon);
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+        .memo-preview {
+            background: #0a0a0a;
+            color: #aaa;
+            padding: 10px;
+            font-size: 0.8rem;
+            border-left: 2px solid #444;
+            max-height: 80px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body style="display:block; padding: 20px; overflow-y: scroll; background: #050505;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--neon); padding-bottom: 10px; margin-bottom: 30px;">
+        <h1 style="margin:0;">UNITÉS EN OPÉRATION <span style="color:var(--neon)">[ADMIN]</span></h1>
+        <a href="/" style="color:var(--neon); text-decoration: none; border: 1px solid var(--neon); padding: 5px 15px;">QUITTER CONSOLE</a>
+    </div>
+
+    <div class="admin-grid">
+        {% for t in teams %}
+        <div class="team-admin-card" style="border: 1px solid {{ '#ff4444' if t.force_count > 2 else 'var(--neon)' }}; padding: 20px; background: #000; position: relative;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <h3 style="margin:0; font-size: 1.5rem; color: {{ 'gold' if t.is_finished else 'white' }}">
+                        {{ t.name }} 
+                        {% if t.is_finished %} [TERMINÉ] {% endif %}
+                    </h3>
+                    <p style="margin: 5px 0; color: var(--neon);">PHASE ACTUELLE : {{ t.current_step }}</p>
+                </div>
+                {% if t.force_count > 0 %}
+                <div class="intervention-alert">AIDES GM : {{ t.force_count }}</div>
+                {% endif %}
+            </div>
+
+            {% if t.current_step == 1 %}
+            <div style="margin-top: 15px;">
+                <small>Fragments débloqués : {{ t.fragments_forced }} / 4</small>
+                <div class="fragment-progress">
+                    <div class="progress-fill" style="width: {{ (t.fragments_forced / 4) * 100 }}%;"></div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div style="margin-top: 20px;">
+                <strong>Dernière note équipe :</strong>
+                <div class="memo-preview">
+                    {{ t.memo or "Aucune donnée dans le mémo." }}
+                </div>
+            </div>
+
+            <form action="{{ url_for('admin.action', tid=t.id) }}" method="POST">
+                <label style="font-size: 0.8rem; color: #888;">COMMUNICATION (INDICE) :</label>
+                <input type="text" name="clue_text" placeholder="Envoyer un message à l'unité..." value="{{ t.last_clue }}" style="width: 100%; margin-bottom: 10px;">
+                
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" name="clue" style="flex: 1;">MISE À JOUR INDICE</button>
+                    
+                    <button type="submit" name="skip" 
+                            onclick="return confirm('ATTENTION : Cette action est irréversible.\n\n- Étape 1 : Donne le prochain fragment de coordonnées.\n- Étape 2 : Force la victoire.\n\nConfirmer l\'intervention ?')"
+                            style="background:#ff4444; color:white; flex: 1;">
+                        {% if t.current_step == 1 and t.fragments_forced < 4 %}
+                            FORCER FRAGMENT
+                        {% else %}
+                            FORCER ÉTAPE
+                        {% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+
+</body>
+</html>

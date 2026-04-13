@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <title>LOCALISATION - Chevalier de la Fibre</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="reveal-body">
+    <div class="top-bar">
+        <div class="status-indicator">UNITÉ : {{ team.name }}</div>
+        <div id="chrono">00:00</div>
+        <div class="system-status">SIGNAL LOCK: <span class="blink">100%</span></div>
+    </div>
+
+    <div class="reveal-container">
+        <div class="target-zone">
+            <div class="radar">
+                <div class="sweep"></div>
+                <div class="crosshair"></div>
+                <div class="ping"></div>
+            </div>
+            <h1 class="glitch" style="font-size: 2rem;">LOCALISATION IDENTIFIÉE</h1>
+        </div>
+
+        <div class="data-panel">
+            <div class="data-row">
+                <span class="label">LATITUDE:</span>
+                <span class="value">50°21'50.3"N</span>
+            </div>
+            <div class="data-row">
+                <span class="label">LONGITUDE:</span>
+                <span class="value">3°31'37.1"E</span>
+            </div>
+            <div class="data-row highlight">
+                <span class="label">ARCHIVE TEMPORELLE:</span>
+                <span class="value">ANNÉE AOUT 2016</span>
+            </div>
+        </div>
+
+        <div class="final-task card">
+            <p class="instruction">
+                <span class="blink">></span> Observez bien le suspect sur StreetView à cette date...
+            </p>
+            <div class="input-wrapper" style="display: flex; gap: 10px; justify-content: center;">
+                <input type="text" id="final-code" placeholder="IDENTITÉ DU SUSPECT..." autocomplete="off">
+                <button onclick="checkFinal()">TERMINER LA MISSION</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Chrono sans décalage
+        let totalSeconds = {{ team.get_elapsed_seconds() }};
+        function updateChrono() {
+            totalSeconds++;
+            const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const s = (totalSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('chrono').innerText = `${m}:${s}`;
+        }
+        setInterval(updateChrono, 1000);
+        updateChrono();
+
+        // Validation finale (Batman)
+        async function checkFinal() {
+            const fd = new FormData();
+            fd.append('code', document.getElementById('final-code').value);
+            const res = await fetch('/api/validate', {method:'POST', body:fd});
+            const data = await res.json();
+            if(data.success) window.location.reload(); // Vers success.html
+            else alert("Identité non reconnue par la base de données.");
+        }
+
+        // Surveillance du GM (Si le GM skip l'étape 2, on va vers success)
+        setInterval(async () => {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+            if (data.finished) window.location.reload();
+        }, 3000);
+    </script>
+</body>
+</html>
